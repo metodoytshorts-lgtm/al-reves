@@ -1,0 +1,228 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Al Revés</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: juego de living, padre e hija, ruidoso y simple
+   IDEA un casete que se rebobina: lo que grabás sale al revés
+   PICTURE la onda de sonido grande, dibujada en vivo, con el cabezal que corre hacia atrás
+   COLOUR amarillo yema de fondo, tinta negra, rosa fuerte y azul eléctrico
+   TYPE Bungee + Rubik
+   LAYOUT una pantalla: título y marcador arriba, onda grande, paso actual y un botón gigante */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#191407);--ink:light-dark(#111,#fff6d6);--card:light-dark(#fff8dc,#2a220c);--pink:#ff3e8a;--blue:#2d5bff;--line:light-dark(#111,#fff6d6);--soft:light-dark(#7a6500,#c8b46a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;padding-block:18px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(30px,9vw,44px)/1 Bungee,Impact,sans-serif;margin:0;letter-spacing:-.01em}
+h1 span{display:inline-block;transform:scaleX(-1)}
+.score{display:flex;gap:8px}
+.pl{display:flex;flex-direction:column;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px 10px;min-width:84px}
+.pl input{font:600 13px Rubik,sans-serif;border:0;background:transparent;color:var(--ink);text-align:center;width:84px;padding:0}
+.pl b{font:400 24px/1 Bungee,sans-serif}
+.pl.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.pl.on input{color:#fff}
+.deck{background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:6px 6px 0 var(--line);overflow:hidden}
+.fig{position:relative;height:clamp(150px,30vh,230px);background:#111}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:12px;top:10px;font:600 13px Rubik;color:#fff;background:var(--blue);padding:3px 9px;border-radius:99px}
+.tag.rev{background:var(--pink)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--line)}
+.steps div{padding:8px 4px;text-align:center;font:600 13px Rubik;color:var(--soft);border-right:2px solid var(--line)}
+.steps div:last-child{border-right:0}
+.steps div.now{background:var(--ink);color:var(--card)}
+.steps div.done{color:var(--ink)}
+.panel{display:flex;flex-direction:column;gap:12px;text-align:center}
+.who{font:600 15px Rubik;margin:0;color:var(--soft)}
+h2{font:800 clamp(22px,6vw,28px)/1.15 Rubik,sans-serif;margin:0;letter-spacing:-.02em}
+.hint{margin:0;font-size:16px}
+.big{appearance:none;border:3px solid var(--line);border-radius:999px;background:var(--pink);color:#fff;font:400 clamp(18px,5vw,22px)/1 Bungee,sans-serif;padding:20px 18px;box-shadow:4px 4px 0 var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px}
+.big.blue{background:var(--blue)}
+.big.rec{background:#e01e1e;animation:pulse 1s infinite}
+.big:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.big:disabled{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{appearance:none;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:600 16px Rubik,sans-serif;padding:13px 10px;cursor:pointer;min-height:48px}
+.btn:active{background:var(--ink);color:var(--card)}
+.btn.yes{background:#21c46b;color:#fff;border-color:#111}
+.btn.no{background:#111;color:#fff}
+.word{font:400 clamp(28px,8vw,40px)/1.1 Bungee,sans-serif;margin:0;overflow-wrap:anywhere}
+.chip{font:600 14px Rubik;background:transparent;border:2px dashed var(--line);border-radius:99px;color:var(--ink);padding:8px 14px;cursor:pointer;align-self:center}
+.secret{font-weight:800}
+.note{font-size:13px;color:var(--soft);margin:0}
+.err{font-size:14px;background:var(--card);border:2px solid var(--pink);border-radius:12px;padding:10px;margin:0}
+input.wordin{font:600 16px Rubik;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);width:100%;text-align:center}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(224,30,30,.25),4px 4px 0 var(--line)}}
+@media (prefers-reduced-motion:reduce){.big.rec{animation:none}}
+</style>
+
+<div class="app">
+  <header>
+    <h1>Al <span>Revés</span></h1>
+    <div class="score">
+      <label class="pl" id="p0"><input id="n0" value="Jugador 1" aria-label="Nombre jugador 1"><b id="s0">0</b></label>
+      <label class="pl" id="p1"><input id="n1" value="Jugador 2" aria-label="Nombre jugador 2"><b id="s1">0</b></label>
+    </div>
+  </header>
+
+  <div class="deck">
+    <div class="fig"><canvas id="cv"></canvas><span class="tag" id="tag">Esperando grabación</span></div>
+    <div class="steps" id="steps"><div>1 Grabar</div><div>2 Escuchar</div><div>3 Imitar</div><div>4 Resultado</div></div>
+  </div>
+
+  <section class="panel" id="panel"></section>
+  <input type="file" id="file" accept="audio/*,video/*" hidden>
+  <p class="note">Tip: tapate los oídos mientras el otro graba. Se juega con un solo celu.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const WORDS=['casamiento','mariposa','chocolate','helicóptero','pantalón','murciélago','calabaza','bicicleta','teléfono','dinosaurio','hamburguesa','paraguas','cumpleaños','elefante','mermelada','tortuga','computadora','zapatilla','abuela','fútbol','pirata','sandía','camello','tobogán'];
+const G={step:0,turn:0,scores:[0,0],orig:null,origRev:null,imit:null,imitRev:null,word:'',recording:false,err:'',useFile:false,playing:null};
+let ac=null,rec=null,chunks=[],stream=null,src=null,anim=0;
+const shown={buf:null,rev:false,t0:0,dur:0};
+
+function ctx(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}if(ac.state==='suspended')ac.resume();return ac}
+
+function trim(buf){
+  const d=buf.getChannelData(0),th=0.02;let a=0,b=d.length-1;
+  while(a<b&&Math.abs(d[a])<th)a++;while(b>a&&Math.abs(d[b])<th)b--;
+  const pad=Math.floor(buf.sampleRate*0.08);a=Math.max(0,a-pad);b=Math.min(d.length-1,b+pad);
+  if(b-a<buf.sampleRate*0.2)return buf;
+  const out=ctx().createBuffer(buf.numberOfChannels,b-a,buf.sampleRate);
+  for(let c=0;c<buf.numberOfChannels;c++)out.copyToChannel(buf.getChannelData(c).slice(a,b),c);
+  return out;
+}
+function reverse(buf){
+  const out=ctx().createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);
+  for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c).slice();d.reverse();out.copyToChannel(d,c)}
+  return out;
+}
+async function decode(blob){
+  const ab=await blob.arrayBuffer();
+  return await new Promise((res,rej)=>{const p=ctx().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+}
+
+function stopPlay(){if(src){try{src.onended=null;src.stop()}catch(e){}src=null}G.playing=null;cancelAnimationFrame(anim);draw()}
+function play(buf,rev,key){
+  stopPlay();const c=ctx();src=c.createBufferSource();src.buffer=buf;src.connect(c.destination);
+  shown.buf=buf;shown.rev=rev;shown.t0=c.currentTime;shown.dur=buf.duration;G.playing=key;
+  src.onended=()=>{src=null;G.playing=null;cancelAnimationFrame(anim);draw();render()};
+  src.start();render();loop();
+}
+function loop(){draw();anim=requestAnimationFrame(loop)}
+
+const cv=$('cv');
+function draw(){
+  const W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;
+  if(cv.width!==W*r||cv.height!==H*r){cv.width=W*r;cv.height=H*r}
+  const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+  const buf=shown.buf,n=Math.max(24,Math.floor(W/7)),bw=W/n,mid=H/2+10;
+  const col=shown.rev?'#ff3e8a':'#2d5bff';
+  let peaks=new Array(n).fill(0);
+  if(buf){const d=buf.getChannelData(0),step=Math.floor(d.length/n)||1;let mx=0;
+    for(let i=0;i<n;i++){let m=0;for(let j=i*step;j<(i+1)*step&&j<d.length;j+=8){const v=Math.abs(d[j]);if(v>m)m=v}peaks[i]=m;if(m>mx)mx=m}
+    peaks=peaks.map(p=>p/(mx||1));}
+  else{let s=7;peaks=peaks.map((_,i)=>{s=s*16807%2147483647;return .08+.12*Math.abs(Math.sin(i*.35))+.04*(s/2147483647)})}
+  let prog=-1;if(G.playing&&buf){prog=Math.min(1,(ctx().currentTime-shown.t0)/shown.dur)}
+  for(let i=0;i<n;i++){
+    const h=Math.max(3,peaks[i]*(H-50)),x=i*bw+bw*.18,w=bw*.64;
+    const pos=i/n,passed=prog>=0&&pos<=prog;
+    g.fillStyle=buf?(passed?'#fff':col):'#3a3a3a';
+    g.beginPath();g.roundRect?g.roundRect(x,mid-h/2,w,h,w/2):g.rect(x,mid-h/2,w,h);g.fill();
+  }
+  if(prog>=0){const x=prog*W;g.fillStyle='#ffd23f';g.fillRect(x-1.5,22,3,H-30)}
+}
+new ResizeObserver(draw).observe(cv);
+
+async function startRec(){
+  G.err='';
+  if(G.useFile||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('file').click();return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
+  }catch(e){G.useFile=true;render();$('file').click();return}
+  chunks=[];rec=new MediaRecorder(stream);
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());handle(new Blob(chunks,{type:rec.mimeType||'audio/webm'}))};
+  rec.start();G.recording=true;render();
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();G.recording=false;render()}
+$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)handle(f)});
+
+async function handle(blob){
+  let buf;try{buf=trim(await decode(blob))}catch(e){G.err='No pude leer ese audio. Probá grabar de nuevo.';render();return}
+  if(G.step===0){G.orig=buf;G.origRev=reverse(buf);G.step=1;shown.buf=G.origRev;shown.rev=true}
+  else if(G.step===2){G.imit=buf;G.imitRev=reverse(buf);G.step=3;shown.buf=G.imitRev;shown.rev=true}
+  render();draw();
+}
+
+function point(win){if(win)G.scores[1-G.turn]++;next()}
+function next(){stopPlay();Object.assign(G,{step:0,orig:null,origRev:null,imit:null,imitRev:null,word:'',err:''});G.turn=1-G.turn;shown.buf=null;render();draw()}
+function names(){return[$('n0').value||'Jugador 1',$('n1').value||'Jugador 2']}
+
+function recBtn(label){
+  return G.recording?`<button class="big rec" data-a="stop">■ Parar</button>`
+    :`<button class="big" data-a="rec">● ${label}</button>`;
+}
+function playBtn(key,label,cls='big blue'){
+  return `<button class="${cls}" data-a="play" data-k="${key}">${G.playing===key?'■ Parar':'▶ '+label}</button>`;
+}
+function render(){
+  const [a,b]=names(),me=G.turn?b:a,you=G.turn?a:b,P=$('panel');
+  $('p0').classList.toggle('on',G.turn===0);$('p1').classList.toggle('on',G.turn===1);
+  $('s0').textContent=G.scores[0];$('s1').textContent=G.scores[1];
+  [...$('steps').children].forEach((d,i)=>{d.className=i===G.step?'now':i<G.step?'done':''});
+  const tag=$('tag');tag.className='tag'+(shown.rev?' rev':'');
+  tag.textContent=!shown.buf?'Esperando grabación':shown.rev?'Al revés':'Al derecho';
+  let h='';
+  if(G.step===0){
+    h=`<p class="who">Turno de ${esc(me)}</p><h2>Grabá una palabra</h2>
+    <p class="hint">${esc(you)} se tapa los oídos. Decí la palabra fuerte y clara.</p>
+    <input class="wordin" id="wordin" placeholder="Anotá la palabra (opcional)" value="${esc(G.word)}">
+    <button class="chip" data-a="idea">Dame una idea</button>${recBtn('Grabar')}`;
+  }else if(G.step===1){
+    h=`<p class="who">Turno de ${esc(you)}</p><h2>Escuchá al revés</h2>
+    <p class="hint">Escuchalo las veces que quieras e intentá copiar ese sonido raro.</p>
+    ${playBtn('origRev','Escuchar al revés')}
+    <div class="row"><button class="btn" data-a="redo">Regrabar palabra</button><button class="btn" data-a="go2">Listo, a imitar</button></div>`;
+  }else if(G.step===2){
+    h=`<p class="who">Turno de ${esc(you)}</p><h2>Imitá el sonido</h2>
+    <p class="hint">Grabá tu versión del audio al revés. La app la va a dar vuelta.</p>
+    ${recBtn('Grabar imitación')}
+    <div class="row"><button class="btn" data-a="play" data-k="origRev">${G.playing==='origRev'?'■ Parar':'▶ Oír de nuevo'}</button><button class="btn" data-a="back1">Volver</button></div>`;
+  }else{
+    h=`<p class="who">El momento de la verdad</p><h2>¿Qué dijo ${esc(you)}?</h2>
+    ${playBtn('imitRev','Dar vuelta la imitación')}
+    <div class="row">${playBtn('orig','Original','btn')}${playBtn('imit','Imitación cruda','btn')}</div>
+    ${G.word?`<p class="hint">La palabra era</p><p class="word">${esc(G.word)}</p>`:''}
+    <div class="row"><button class="btn yes" data-a="win">¡Le pegó! +1</button><button class="btn no" data-a="lose">No le pegó</button></div>
+    <button class="chip" data-a="redoimit">Reintentar imitación</button>`;
+  }
+  if(G.err)h+=`<p class="err">${esc(G.err)}</p>`;
+  if(G.useFile&&(G.step===0||G.step===2))h+=`<p class="note">No se pudo usar el micrófono directo (revisá el permiso del navegador), así que el botón abre la grabadora o la cámara del celu: grabá y elegí "Usar".</p>`;
+  P.innerHTML=h;
+  const wi=$('wordin');if(wi)wi.oninput=()=>{G.word=wi.value};
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+$('panel').addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;ctx();
+  if(a==='rec')startRec();
+  else if(a==='stop')stopRec();
+  else if(a==='idea'){G.word=WORDS[Math.floor(Math.random()*WORDS.length)];render()}
+  else if(a==='play'){const k=t.dataset.k;if(G.playing===k){stopPlay();render()}else play(G[k],/Rev$/.test(k),k)}
+  else if(a==='redo'){stopPlay();G.step=0;G.orig=G.origRev=null;shown.buf=null;render();draw()}
+  else if(a==='go2'){stopPlay();G.step=2;render()}
+  else if(a==='back1'){stopPlay();G.step=1;shown.buf=G.origRev;shown.rev=true;render();draw()}
+  else if(a==='redoimit'){stopPlay();G.step=2;G.imit=G.imitRev=null;shown.buf=G.origRev;shown.rev=true;render();draw()}
+  else if(a==='win')point(true);
+  else if(a==='lose')point(false);
+});
+['n0','n1'].forEach(id=>$(id).addEventListener('input',render));
+render();draw();
+}
+</script>
+</html>
