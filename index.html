@@ -60,27 +60,44 @@ function trim(b){const d=b.getChannelData(0),th=.02;let a=0,e=d.length-1;while(a
 function rev(b){const o=ctx().createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();o.getChannelData(c).set(d)}return o}
 async function decode(blob){const ab=await blob.arrayBuffer();return await new Promise((res,rej)=>{const p=ctx().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
 
-function stopPlay(){if(src){src.onended=null;try{src.stop()}catch(e){}src=null}S.play=null}
+function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+function wav(b){
+  const ch=1,sr=b.sampleRate,d=b.getChannelData(0),n=d.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  let mx=0;for(let i=0;i<n;i++){const a=Math.abs(d[i]);if(a>mx)mx=a}const g=mx>0?Math.min(4,.95/mx):1;
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,d[i]*g));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
+const urls={};const player=new Audio();player.playsInline=true;
+player.onended=()=>{S.play=null;render()};
+function stopPlay(){try{player.pause()}catch(e){}S.play=null}
 function play(key){
   if(S.play===key){stopPlay();render();return}
-  stopPlay();const c=ctx();src=c.createBufferSource();src.buffer=S[key];src.connect(c.destination);
-  src.onended=()=>{src=null;S.play=null;render()};S.play=key;src.start();render();
+  stopPlay();session('playback');
+  if(!urls[key])urls[key]=wav(S[key]);
+  player.src=urls[key];player.currentTime=0;player.volume=1;
+  S.play=key;render();
+  player.play().catch(()=>{S.play=null;say('No se pudo reproducir. Tocá de nuevo.');render()});
 }
 async function startRec(target){
   stopPlay();say('');S.target=target;
   if(S.useFile||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('file').click();return}
+  session('play-and-record');
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
   catch(e){S.useFile=true;say('No hay permiso de micrófono. Activalo en Ajustes > Safari > Micrófono, o grabá con la opción que aparece.');$('file').click();return}
   chunks=[];mr=new MediaRecorder(stream);
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());got(new Blob(chunks,{type:mr.mimeType||'audio/mp4'}))};
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());session('playback');got(new Blob(chunks,{type:mr.mimeType||'audio/mp4'}))};
   mr.start();S.rec=target;render();
 }
 function stopRec(){if(mr&&mr.state!=='inactive')mr.stop();S.rec=null;render()}
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)got(f)};
 async function got(blob){
   let b;try{b=trim(await decode(blob))}catch(e){say('No se pudo leer el audio. Probá de nuevo.');return}
-  if(S.target==='orig'){S.orig=b;S.origRev=rev(b);S.mim=S.mimRev=null}else{S.mim=b;S.mimRev=rev(b)}
+  if(S.target==='orig'){S.orig=b;S.origRev=rev(b);S.mim=S.mimRev=null;Object.keys(urls).forEach(k=>{URL.revokeObjectURL(urls[k]);delete urls[k]})}
+  else{S.mim=b;S.mimRev=rev(b);['mim','mimRev'].forEach(k=>{if(urls[k]){URL.revokeObjectURL(urls[k]);delete urls[k]}})}
   render();
 }
 function say(t){$('msg').textContent=t}
